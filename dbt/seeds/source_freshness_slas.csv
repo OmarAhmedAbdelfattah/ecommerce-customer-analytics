@@ -1,0 +1,10 @@
+source_name,raw_table,expected_frequency,warn_after_hours,error_after_hours,owner
+orders,olist_orders,daily,26,48,marketplace-ops
+order_items,olist_order_items,daily,26,48,marketplace-ops
+payments,olist_order_payments,daily,26,48,payments
+reviews,olist_order_reviews,daily,26,48,customer-experience
+customers,olist_customers,daily,26,48,crm
+products,olist_products,on_change,8760,17520,catalog
+sellers,olist_sellers,on_change,8760,17520,seller-ops
+categories,olist_category_translation,on_change,8760,17520,catalog
+fx,fx_rates,monthly,800,1500,finance

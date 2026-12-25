@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_fx__rates
+    description: ECB reference rate, USD per BRL, business days only.
+    columns:
+      - name: rate_date
+        data_tests: [unique, not_null]
+      - name: base_currency
+        data_tests:
+          - accepted_values:
+              values: [BRL]
+      - name: usd_per_brl
+        data_tests:
+          - not_null
+          - expression_is_true:
+              # BRL traded between 0.24 and 0.33 USD over 2016-2018; outside that is a parsing error
+              expression: "usd_per_brl between 0.15 and 0.50"

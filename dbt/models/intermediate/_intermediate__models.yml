@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: int_fx__daily_rates
+    description: USD per BRL for every calendar day, carrying the last ECB rate over non-business days.
+    columns:
+      - name: rate_date
+        data_tests: [unique, not_null]
+      - name: usd_per_brl
+        data_tests: [not_null]
+  - name: int_orders__payments
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_orders__items
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_orders__reviews
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: int_customers__order_sequence
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [customer_unique_id, order_number]

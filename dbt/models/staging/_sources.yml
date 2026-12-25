@@ -1,0 +1,39 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Landing tables loaded by ingestion/load_files.py. CSV columns arrive as text, FX responses as jsonb.
+    loaded_at_field: _loaded_at::timestamptz
+    tables:
+      - name: olist_orders
+        description: Orders purchased on the file date, with their final status in the snapshot.
+      - name: olist_order_items
+        description: One row per item of an order; several rows when an order holds several units.
+      - name: olist_order_payments
+        description: One row per payment method used on an order (vouchers split payments).
+      - name: olist_order_reviews
+        description: Reviews created on the file date. A review id can be shared by several orders.
+      - name: olist_customers
+        description: >
+          One row per order-customer. `customer_unique_id` identifies the person; `customer_id`
+          is issued again for every order.
+      - name: olist_products
+        description: Product catalog snapshot (category in Portuguese, physical dimensions).
+      - name: olist_sellers
+        description: Seller catalog snapshot.
+      - name: olist_category_translation
+        description: Portuguese to English category names.
+      - name: fx_rates
+        description: One Frankfurter API response (BRL base, USD) per calendar month, stored whole in `payload`.
+      - name: ingestion_log
+        description: One row per load attempt written by the ingestion scripts.
+      - name: schema_registry
+        description: Every column or JSON key path seen per source, with the file it first appeared in.
+
+  - name: audit
+    schema: audit
+    description: Run metadata written by the on-run-end hook (macros/audit.sql).
+    tables:
+      - name: dbt_invocations
+      - name: dbt_node_results

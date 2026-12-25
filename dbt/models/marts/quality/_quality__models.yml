@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dq_order_issues
+    description: One row per entity affected by a data quality issue found in the source data.
+    columns:
+      - name: issue_type
+        data_tests:
+          - accepted_values:
+              values:
+                - order_without_payment
+                - order_without_items
+                - delivered_without_delivery_date
+                - delivery_date_on_undelivered_order
+                - carrier_pickup_before_approval
+                - delivered_before_purchase
+                - review_before_purchase
+                - payment_differs_from_items
+                - zero_value_payment
+                - review_shared_across_orders
+                - order_with_several_reviews
+                - product_without_category
+  - name: dq_issue_summary
+    description: Count and share of orders per issue type, feeding the data quality checks in obs_pipeline_health.
+    columns:
+      - name: issue_type
+        data_tests: [unique]

@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: rpt_customer_rfm
+    description: Recency, frequency and monetary scores (1-5) and a segment per paying customer.
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              values: [champions, loyal, new_high_value, new, at_risk_high_value, hibernating, needs_attention]
+    data_tests:
+      - expression_is_true:
+          expression: "r_score between 1 and 5 and f_score between 1 and 5 and m_score between 1 and 5"
+  - name: rpt_cohort_retention
+    description: Retention by monthly acquisition cohort and months since the first order.
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [cohort_month, months_since_first_order]
+      - expression_is_true:
+          expression: "retention_pct = 100"
+          where: "months_since_first_order = 0"
+      - expression_is_true:
+          expression: "retention_pct between 0 and 100"
+  - name: rpt_customer_ltv
+    description: Historical CLTV and a simple 12-month predicted value per paying customer.
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: expected_orders_12m
+        data_tests: [not_null]

@@ -1,0 +1,150 @@
+version: 2
+
+# Thresholds on the warn-severity tests are the counts found in the full Kaggle snapshot plus headroom:
+# the known issues warn, a regression in the source fails the build.
+
+models:
+  - name: stg_olist__orders
+    description: One row per order, typed. Timestamps are Sao Paulo local time.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('stg_olist__customers')
+              field: customer_id
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+      - name: purchased_at
+        data_tests: [not_null]
+    data_tests:
+      - expression_is_true:
+          name: orders_delivered_status_has_delivery_date
+          expression: "delivered_to_customer_at is not null"
+          where: "order_status = 'delivered'"
+          config:
+            severity: error
+            warn_if: ">0"
+            error_if: ">20"
+      - expression_is_true:
+          name: orders_delivery_date_only_when_delivered
+          expression: "order_status = 'delivered'"
+          where: "delivered_to_customer_at is not null"
+          config:
+            severity: error
+            warn_if: ">0"
+            error_if: ">20"
+      - expression_is_true:
+          name: orders_carrier_pickup_after_approval
+          expression: "delivered_to_carrier_at >= approved_at"
+          where: "delivered_to_carrier_at is not null and approved_at is not null"
+          config:
+            severity: error
+            warn_if: ">0"
+            error_if: ">2000"
+
+  - name: stg_olist__order_items
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_olist__orders')
+              field: order_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              to: ref('stg_olist__products')
+              field: product_id
+      - name: seller_id
+        data_tests:
+          - relationships:
+              to: ref('stg_olist__sellers')
+              field: seller_id
+      - name: price_brl
+        data_tests:
+          - expression_is_true:
+              expression: "price_brl > 0"
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [order_id, order_item_id]
+
+  - name: stg_olist__payments
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_olist__orders')
+              field: order_id
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              values: [credit_card, boleto, voucher, debit_card, not_defined]
+      - name: payment_value_brl
+        data_tests:
+          - expression_is_true:
+              expression: "payment_value_brl >= 0"
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [order_id, payment_sequential]
+
+  - name: stg_olist__reviews
+    description: Review x order. `is_shared_across_orders` marks a survey answer linked to several orders.
+    columns:
+      - name: order_id
+        data_tests:
+          - relationships:
+              to: ref('stg_olist__orders')
+              field: order_id
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+              quote: false
+      - name: review_id
+        data_tests:
+          - unique:
+              name: reviews_review_id_is_unique
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">1000"
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [review_id, order_id]
+
+  - name: stg_olist__customers
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+
+  - name: stg_olist__products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category_name_pt
+        data_tests:
+          - not_null:
+              name: products_have_a_category
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">700"
+
+  - name: stg_olist__sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: stg_olist__category_translation
+    columns:
+      - name: category_name_pt
+        data_tests: [unique, not_null]

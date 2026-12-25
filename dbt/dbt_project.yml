@@ -1,0 +1,52 @@
+name: ecommerce_analytics
+version: "1.0.0"
+config-version: 2
+
+flags:
+  send_anonymous_usage_stats: false
+profile: ecommerce_analytics
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  # a customer with no order for this many days before the as-of date counts as churned
+  churn_days: 180
+  # payment total vs items + freight, in BRL, before an order is flagged
+  payment_tolerance_brl: 1.00
+  pipeline_run_id: "{{ env_var('PIPELINE_RUN_ID', 'manual') }}"
+
+on-run-start:
+  - "{{ create_audit_tables() }}"
+on-run-end:
+  - "{{ log_run_results(results) }}"
+
+seeds:
+  ecommerce_analytics:
+    +schema: reference
+
+models:
+  ecommerce_analytics:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +materialized: table
+      core:
+        +schema: core
+      customers:
+        +schema: customers
+      operations:
+        +schema: operations
+      quality:
+        +schema: quality
+    observability:
+      +schema: observability
+      +materialized: view

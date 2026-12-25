@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+  - name: dim_customers
+    description: One row per person (customer_unique_id), with lifetime order totals and the churn flag.
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: is_churned
+        description: No order in the last `churn_days` (var) before the as-of date, the latest purchase date loaded.
+        data_tests: [not_null]
+  - name: dim_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+  - name: dim_sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+  - name: fct_orders
+    description: One row per order with value in BRL and USD, delivery timings, review and data quality flags.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_unique_id
+      - name: usd_per_brl
+        data_tests: [not_null]
+      - name: purchase_date
+        data_tests:
+          - relationships:
+              to: ref('dim_date')
+              field: date_day
+  - name: fct_order_items
+    description: One row per order item, incremental on the latest delivery of the item rows.
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [order_id, order_item_id]
+    columns:
+      - name: order_id
+        data_tests:
+          - relationships:
+              to: ref('fct_orders')
+              field: order_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: seller_id
+        data_tests:
+          - relationships:
+              to: ref('dim_sellers')
+              field: seller_id
+      - name: price_usd
+        data_tests: [not_null]

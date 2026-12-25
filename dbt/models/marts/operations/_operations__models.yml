@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: rpt_delivery_performance_monthly
+    description: On-time rate and promised vs actual days for delivered orders, per purchase month and state.
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [purchase_month, customer_state]
+      - expression_is_true:
+          expression: "on_time_pct between 0 and 100"
+  - name: rpt_review_drivers
+    description: Review score per bucket of each candidate driver (delivery delay, items, freight share, sellers, category).
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [driver, bucket]
+  - name: rpt_gmv_monthly
+    description: Monthly GMV in BRL and USD, orders, customers and new customers.
+    columns:
+      - name: purchase_month
+        data_tests: [unique, not_null]
+  - name: rpt_seller_performance
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+  - name: rpt_category_monthly
+    data_tests:
+      - unique_combination_of_columns:
+          columns: [purchase_month, category]

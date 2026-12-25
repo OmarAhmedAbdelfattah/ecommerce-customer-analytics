@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: source_freshness_slas
+    description: >
+      Expected load frequency and freshness thresholds per source. Catalogs only change when
+      the catalog team publishes, FX arrives as one file per month.
+    columns:
+      - name: source_name
+        data_tests: [unique, not_null]
+      - name: expected_frequency
+        data_tests:
+          - accepted_values:
+              values: [daily, monthly, on_change]
