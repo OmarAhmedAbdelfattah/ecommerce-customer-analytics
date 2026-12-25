@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      warehouse:
+        image: postgres:16
+        env:
+          POSTGRES_USER: warehouse
+          POSTGRES_PASSWORD: warehouse
+          POSTGRES_DB: ecommerce
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U warehouse" --health-interval 5s --health-retries 10
+
+    env:
+      WAREHOUSE_HOST: localhost
+      WAREHOUSE_DB: ecommerce
+      DBT_PROFILES_DIR: dbt
+      OLIST_DIR: data/olist
+      LANDING_DIR: data/landing
+      PYTHONUNBUFFERED: "1"
+      # empty on forks and before the secret is set; the data steps are skipped then
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Pyflakes
+        run: python -m pyflakes ingestion pipeline airflow/dags scripts
+
+      # the Kaggle files are not in the repo; a secret-backed download keeps CI on the real data
+      - name: Download the Olist dataset
+        if: ${{ env.KAGGLE_KEY != '' }}
+        run: |
+          pip install kaggle
+          kaggle datasets download -d olistbr/brazilian-ecommerce -p data/olist --unzip
+
+      - name: Bootstrap through 2018-08-25 (full build + tests)
+        if: ${{ env.KAGGLE_KEY != '' }}
+        run: python -m pipeline bootstrap --through 2018-08-25
+
+      - name: Two daily incremental runs
+        if: ${{ env.KAGGLE_KEY != '' }}
+        run: |
+          python -m pipeline daily
+          python -m pipeline daily
+
+      - name: Incremental model matches a full rebuild
+        if: ${{ env.KAGGLE_KEY != '' }}
+        run: python -m scripts.check_incremental_matches_full
+
+      - name: Lint SQL
+        if: ${{ env.KAGGLE_KEY != '' }}
+        working-directory: dbt
+        env:
+          DBT_PROFILES_DIR: .
+        run: sqlfluff lint models tests --format github-annotation-native
+
+      - name: dbt parse (no dataset available)
+        if: ${{ env.KAGGLE_KEY == '' }}
+        working-directory: dbt
+        run: dbt parse --profiles-dir .
